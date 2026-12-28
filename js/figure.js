@@ -46,14 +46,15 @@ function smooth(q) {
 }
 
 // Perfiles anatómicos: [posición, grosor delante, grosor detrás].
-const THIGH = [[-0.1, 8, 9], [0.08, 10.4, 11.8], [0.32, 10.6, 10.4], [0.62, 9, 8], [0.88, 7, 6.2], [1.04, 6, 5]];
-const SHIN = [[-0.08, 5, 4.6], [0.06, 6.6, 6], [0.3, 5.2, 8.4], [0.55, 4.5, 6.4], [0.8, 3.7, 3.9], [1.02, 3.6, 4]];
-const UPPER = [[-0.12, 5, 5], [0.08, 7.2, 7], [0.38, 6.4, 6.6], [0.75, 5, 5.2], [1.04, 3.8, 4.2]];
-const FORE = [[-0.08, 3.6, 3.8], [0.08, 4.7, 4.8], [0.3, 5.1, 4.7], [0.68, 3.7, 3.5], [1, 2.8, 2.8]];
-const SHORTS = [[-0.12, 9, 10], [0.08, 11.6, 13], [0.35, 11.8, 11.8], [0.6, 11.2, 10.4], [0.66, 10.4, 9.6]];
-const SLEEVE = [[-0.16, 6, 6], [0.06, 8.4, 8.2], [0.32, 8.2, 8.2], [0.52, 7.7, 7.6], [0.57, 7, 6.8]];
-const TEE = [[0.13, 9.6, 10.8], [0.18, 10, 10.6], [0.4, 9.8, 9], [0.68, 12.4, 10.4], [0.86, 11.6, 10.8], [0.99, 7.4, 8.6], [1.07, 4.6, 5.4]];
-const NECK = [[-0.3, 5, 5.4], [0.2, 5, 5.6], [0.7, 4.4, 5], [1.3, 4.6, 4.6]];
+const THIGH = [[-0.1, 9, 10], [0.08, 11.8, 12.6], [0.32, 12.6, 11.6], [0.58, 11.6, 9.8], [0.76, 10, 7.6], [0.9, 7.6, 6.2], [1.04, 6, 5.2]];
+const SHIN = [[-0.08, 5.2, 4.8], [0.06, 6.8, 6], [0.18, 6, 8.6], [0.32, 5.8, 10.2], [0.48, 5.2, 8.8], [0.62, 4.4, 5.6], [0.82, 3.7, 3.9], [1.02, 3.6, 4]];
+const UPPER = [[-0.26, 4, 4], [-0.14, 8.4, 8.2], [0.06, 10.4, 9.8], [0.24, 9.4, 9.2], [0.4, 7.6, 8.2], [0.56, 8.2, 8], [0.74, 7, 6.6], [0.9, 5, 5], [1.04, 4.2, 4.6]];
+const DELT = [[-0.3, 4, 4], [-0.18, 8, 7.8], [0.04, 9.8, 9.4], [0.26, 8, 8], [0.44, 3.6, 3.6]];
+const FORE = [[-0.08, 4, 4.2], [0.08, 6.2, 5.6], [0.26, 6.8, 5.8], [0.48, 5.4, 4.8], [0.76, 3.8, 3.6], [1, 3, 3]];
+const SHORTS = [[-0.12, 7, 8], [0.06, 12.4, 13.2], [0.26, 13.4, 13], [0.43, 13.2, 12.4], [0.48, 12.6, 11.8]];
+const TRUNK = [[0.6, 11, 10.4], [0.8, 12.6, 12], [0.93, 9.6, 11.4], [1.02, 6.4, 8.6], [1.1, 4.8, 5.8]];
+const TEE = [[0.13, 9.2, 10.4], [0.18, 9.4, 10], [0.36, 9, 9], [0.56, 11.2, 10.6], [0.76, 14, 12.4], [0.88, 12.4, 12.4], [0.95, 9.2, 11], [0.98, 7.8, 9.8]];
+const NECK = [[-0.3, 5.6, 7], [0.1, 5.4, 7], [0.6, 4.8, 5.8], [1.3, 4.8, 5]];
 const HIPS = [[-0.16, 6, 8], [-0.04, 10, 12.4], [0.12, 10.6, 11.8], [0.22, 10.2, 10.8], [0.25, 9.6, 10]];
 
 // Convierte un perfil en silueta. Con shade solo cubre la parte de atrás, en sombra.
@@ -70,11 +71,20 @@ const edge = (...list) => `<path class="edge" d="${list.join('')}"/>`;
 const frame = (o, ang, k = 1) => (x, y) => [o[0] + (Math.cos(ang) * x + Math.sin(ang) * y) * k, o[1] + (Math.sin(ang) * x - Math.cos(ang) * y) * k];
 const line = (cls, q) => `<path class="${cls}" d="M${q.map((v) => `${f1(v[0])},${f1(v[1])}`).join('L')}"/>`;
 
+// Puntos sobre un hueso (t a lo largo, w hacia delante) para marcar músculos y brillos.
+const along = (a, b, side = 1) => { const x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1; return (t, w) => [a[0] + x * t + (y / d) * w * side, a[1] + y * t - (x / d) * w * side]; };
+// Trazo curvo: una sombra ancha y suave con una línea fina encima.
+const curve = (cls, [a, b, c, d]) => `<path class="${cls}" d="M${f1(a[0])},${f1(a[1])}C${f1(b[0])},${f1(b[1])} ${f1(c[0])},${f1(c[1])} ${f1(d[0])},${f1(d[1])}"/>`;
+const cut = (...q) => curve('cut-s', q) + curve('cut', q);
+const glow = (...q) => curve('glow', q);
+
 function leg([hip, knee, foot, toe], cls) {
   const F = frame(foot, Math.atan2(toe[1] - foot[1], toe[0] - foot[0]) - Math.atan2(3, 12));
   const shoe = smooth([[-3.8, 3.6], [-5.6, 0], [-6.6, -4], [-6.2, -7.4], [0, -7.8], [8, -7.8], [14.6, -7.6], [15.8, -5.4], [13, -2.6], [8, -0.4], [4.6, 2.6], [3.6, 3.8]].map((q) => F(...q)));
   const sole = smooth([[-6.7, -5.8], [-6.5, -8], [4, -8], [14.8, -8], [16, -6], [8, -6.2], [2, -5.8]].map((q) => F(...q)));
-  return `<g class="${cls}">${edge(shape(knee, foot, SHIN), shape(hip, knee, THIGH), shape(hip, knee, SHORTS))}${piece('skin', knee, foot, SHIN)}${piece('skin', hip, knee, THIGH)}
+  const T = along(hip, knee), S = along(knee, foot);
+  return `<g class="${cls}">${edge(shape(knee, foot, SHIN), shape(hip, knee, THIGH), shape(hip, knee, SHORTS))}${piece('skin', knee, foot, SHIN)}${cut(S(0.14, -1.6), S(0.3, -3), S(0.44, -3.4), S(0.54, -6.4))}${glow(S(0.18, -6), S(0.26, -7.4), S(0.34, -7.4), S(0.42, -6.2))}${glow(S(0.2, 3.4), S(0.4, 3.2), S(0.5, 2.6), S(0.64, 2.2))}${piece('skin', hip, knee, THIGH)}
+    ${cut(T(0.46, -4), T(0.62, -3), T(0.78, -2.8), T(0.92, -3.2))}${cut(T(0.66, 2), T(0.78, 1), T(0.88, 1.6), T(0.92, 4.4))}${glow(T(0.5, 7.6), T(0.6, 7.8), T(0.7, 7), T(0.8, 5.6))}
     <path class="sock" d="${smooth([[-4.4, 5.8], [4.2, 5.8], [4.4, 1], [-5, 1]].map((q) => F(...q)))}"/><path class="shoe" d="${shoe}"/><path class="sole" d="${sole}"/>
     ${line('lace', [F(4.2, 1.6), F(6.6, 2.4)])}${line('lace', [F(6.2, 0), F(8.6, 1)])}
     ${edge(shape(hip, knee, SHORTS))}${piece('shorts', hip, knee, SHORTS)}</g>`;
@@ -83,22 +93,31 @@ function leg([hip, knee, foot, toe], cls) {
 function arm([sh, elbow, hand], cls) {
   const ang = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
   const H = frame(hand, ang), fist = smooth([[-4, 2.8], [0, 3.8], [4, 3.4], [5.4, 0.4], [4.4, -3.2], [0, -3.8], [-4, -2.8]].map((q) => H(...q)));
-  return `<g class="${cls}">${edge(shape(elbow, hand, FORE), shape(sh, elbow, UPPER), fist)}${piece('skin', elbow, hand, FORE)}${piece('skin', sh, elbow, UPPER)}
-    <path class="skin" d="${fist}"/>${[-0.6, 1.4, 3.3].map((x) => line('crease', [H(x, 0.4), H(x + 0.3, 3)])).join('')}
-    ${edge(shape(sh, elbow, SLEEVE))}${piece('tee', sh, elbow, SLEEVE)}</g>`;
+  const U = along(sh, elbow), L = along(elbow, hand);
+  return `<g class="${cls}">${edge(shape(elbow, hand, FORE), shape(sh, elbow, UPPER), fist)}${piece('skin', elbow, hand, FORE)}${cut(L(0.06, 1.4), L(0.24, 1.8), L(0.42, 1), L(0.62, -0.4))}${glow(L(0.14, 4), L(0.24, 4.6), L(0.36, 4), L(0.48, 3))}${piece('skin', sh, elbow, UPPER)}
+    ${cut(U(0.1, 8.6), U(0.3, 5.6), U(0.4, 2.6), U(0.45, 0.4))}${cut(U(0.16, -8), U(0.32, -5), U(0.42, -2), U(0.45, 0.4))}${cut(U(0.45, 0.4), U(0.6, -0.8), U(0.76, -0.8), U(0.9, 0))}
+    ${glow(U(-0.06, 3.6), U(0.04, 5.6), U(0.14, 5.4), U(0.24, 3.8))}${glow(U(0.5, 4.6), U(0.58, 5.2), U(0.66, 4.8), U(0.74, 3.6))}
+    <path class="skin" d="${fist}"/>${[-0.6, 1.4, 3.3].map((x) => line('crease', [H(x, 0.4), H(x + 0.3, 3)])).join('')}</g>`;
 }
 
 const FACE = [[1, 10], [6.4, 8.8], [8.8, 5], [8.9, 2.6], [8.6, 1.2], [10.2, -1], [11.5, -2.7], [9.6, -3.7], [9.3, -4.4], [10, -5.4], [9.2, -6.1], [9.7, -7], [8.5, -8.1], [8.8, -9.8], [6.8, -11.3], [2.6, -10], [-2, -7], [-4.6, -3], [-5, 4]];
 const HAIR = [[7.7, 7.6], [5.6, 11], [0, 12.7], [-6, 11.4], [-10.2, 7], [-11, 1], [-9, -4.4], [-5.8, -6.6], [-4.4, -4], [-4.6, 0], [-2.6, 1.6], [-1, 0.4], [0, 2.4], [1.6, 5.4], [4.6, 6.6]];
 
-function body(o) {
+// Con el brazo por detrás del cuerpo, el hombro se dibuja aparte sobre la camiseta.
+function shoulder([sh, elbow]) {
+  const U = along(sh, elbow);
+  return piece('skin', sh, elbow, DELT) + cut(U(-0.24, -5), U(0, -11), U(0.24, -9.4), U(0.42, -2)) + glow(U(-0.1, 2.6), U(0, 4.4), U(0.1, 4.2), U(0.2, 2.8));
+}
+
+function body(o, cap) {
   const F = frame(o.head, o.n, 0.95), nape = F(-2.4, -6), tie = F(-10.4, 5);
   // La coleta cae por su peso, sea cual sea la postura.
   const tip = [tie[0] - 5 * Math.cos(o.n) - 1, Math.min(tie[1] + 17, 178)], mid = [(tie[0] + tip[0]) / 2 - 3.6, (tie[1] + tip[1]) / 2];
   const T = (t, w) => { const d = [o.s[0] - o.p[0], o.s[1] - o.p[1]]; return [o.p[0] + d[0] * t - (d[1] / 48) * w, o.p[1] + d[1] * t + (d[0] / 48) * w]; };
   return `<path class="hair" d="${smooth([[tie[0] + 1, tie[1] - 3], [mid[0] - 3.4, mid[1] - 2], [tip[0] - 1, tip[1] - 1], tip, [mid[0] + 3, mid[1] + 2], [tie[0] + 2.4, tie[1] + 2.4]])}"/>
-    ${edge(shape(o.s, nape, NECK, -1), shape(o.p, o.s, TEE, -1), smooth(FACE.map((q) => F(...q))))}${piece('skin', o.s, nape, NECK, -1)}
-    ${piece('shorts', o.p, o.s, HIPS, -1)}${piece('tee', o.p, o.s, TEE, -1)}
+    ${edge(shape(o.s, nape, NECK, -1), shape(o.p, o.s, TRUNK, -1), shape(o.p, o.s, TEE, -1), smooth(FACE.map((q) => F(...q))))}${piece('skin', o.s, nape, NECK, -1)}
+    ${piece('skin', o.p, o.s, TRUNK, -1)}${cut(F(-3, -8), F(-2, -11), F(0, -14), F(3, -16))}
+    ${piece('shorts', o.p, o.s, HIPS, -1)}${piece('tee', o.p, o.s, TEE, -1)}${cap ? shoulder(o.arms[0]) : ''}
     ${line('fold', [T(0.24, 7), T(0.3, 1), T(0.28, -4)])}${line('fold', [T(0.42, 8), T(0.45, 3)])}${line('fold', [T(0.74, -3), T(0.62, -7)])}
     <path class="skin" d="${smooth(FACE.map((q) => F(...q)))}"/><path class="sh" d="${smooth([[2.6, -10], [6, -10.8], [4, -8], [0, -4.6], [-3.4, -1], [-4.8, -3], [-2, -7]].map((q) => F(...q)))}"/>
     <path class="blush" d="${dot(F(5.4, -3.4), 2)}"/>
@@ -126,21 +145,28 @@ function markup(ex, k, ghost) {
   const o = solve(ex.a, ex.b, k);
   const xs = ex.floor ? [100, 84] : [mix(o.legs[0][2][0], o.legs[1][2][0], 0.5) + 5, 34];
   const ground = ghost ? '' : `<line class="floor" x1="8" y1="184" x2="192" y2="184"/>${ex.floor ? '<rect class="mat" x="8" y="180" width="172" height="6" rx="3"/>' : `<ellipse class="shade" cx="${f1(xs[0])}" cy="184" rx="${xs[1]}" ry="3.4"/>`}`;
-  return `${ground}${leg(o.legs[1], 'far')}${arm(o.arms[1], 'far')}${ex.behind ? kettlebell(o) + arm(o.arms[0], 'near') : ''}${edge(shape(o.p, o.s, HIPS, -1))}${leg(o.legs[0], 'near')}${body(o)}${ex.behind ? '' : kettlebell(o) + arm(o.arms[0], 'near')}`;
+  return `${ground}${leg(o.legs[1], 'far')}${arm(o.arms[1], 'far')}${ex.behind ? kettlebell(o) + arm(o.arms[0], 'near') : ''}${edge(shape(o.p, o.s, HIPS, -1))}${leg(o.legs[0], 'near')}${body(o, ex.behind)}${ex.behind ? '' : kettlebell(o) + arm(o.arms[0], 'near')}`;
 }
 
 // Con ghost, la postura inicial queda en tenue detrás y se entiende el recorrido.
 export const still = (ex, k = 1, ghost = false) => `<svg class="fig" viewBox="0 -12 200 202" aria-hidden="true">${ghost ? `<g class="ghost">${markup(ex, 0, true)}</g>` : ''}${markup(ex, k)}</svg>`;
 
 // Anima dentro de un elemento. Devuelve una función para detenerla.
+// Los trazos se crean una vez y luego solo cambian sus coordenadas: gasta menos que rehacer el dibujo.
+const MOVES = / (d|transform|cx)="([^"]*)"/g;
 export function animate(el, ex, period = 3000) {
-  el.innerHTML = still(ex, 1, true);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
-  const svg = el.firstElementChild;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.innerHTML = still(ex, calm ? 1 : 0, calm);
+  if (calm) return () => {};
+  const slots = [...el.firstElementChild.querySelectorAll('*')].flatMap((n) => [...n.attributes].filter((a) => ['d', 'transform', 'cx'].includes(a.name)));
   const t0 = performance.now();
   let id;
   const loop = (now) => {
-    svg.innerHTML = markup(ex, (1 - Math.cos(((now - t0) / period) * 2 * Math.PI)) / 2);
+    let i = 0;
+    for (const m of markup(ex, (1 - Math.cos(((now - t0) / period) * 2 * Math.PI)) / 2).matchAll(MOVES)) {
+      const a = slots[i++];
+      if (a.value !== m[2]) a.value = m[2];
+    }
     id = requestAnimationFrame(loop);
   };
   id = requestAnimationFrame(loop);

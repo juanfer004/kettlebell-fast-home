@@ -11,6 +11,15 @@ let settings = { ...DEFAULTS, ...load('um.settings', {}) };
 let sessions = load('um.sessions', []);
 let mine = load('um.mine', []), draft = null;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// Android ofrece instalar con un botón; en iPhone hay que hacerlo desde el menú de compartir.
+let installer = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; const b = document.getElementById('install'); if (b) b.hidden = false; });
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const share = async (btn) => {
+  const url = new URL('./', location.href).href;
+  if (navigator.share) { try { await navigator.share({ title: 'Kettlebell Fast Home', text: 'Rutinas cortas de kettlebell para hacer en casa, gratis.', url }); } catch { /* cancelado */ } return; }
+  try { await navigator.clipboard.writeText(url); btn.textContent = 'Enlace copiado'; } catch { prompt('Copia este enlace:', url); }
+};
 let swaps = [], shuffle = 0, stopDemo = () => {}, finished = null;
 const view = document.getElementById('view'), tabs = document.getElementById('tabs');
 
@@ -129,6 +138,8 @@ const pages = {
       <fieldset><legend>Días</legend><div class="opts days">${[[1, 'L', 'Lunes'], [2, 'M', 'Martes'], [3, 'X', 'Miércoles'], [4, 'J', 'Jueves'], [5, 'V', 'Viernes'], [6, 'S', 'Sábado'], [0, 'D', 'Domingo']].map(([v, l, n]) => `<label><input type="checkbox" name="r-day" value="${v}" aria-label="${n}" ${[1, 3, 5].includes(v) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
       <label class="field"><span>Hora</span><input type="time" id="r-time" value="19:00" required></label>
       <p class="err" id="r-err" role="alert"></p><button class="btn" id="r-go" style="margin-top:16px">Añadir a mi calendario</button>
+      <h2>En tu móvil</h2>${installed() ? '' : `<p>Ponla en la pantalla de inicio para abrirla como una app. En iPhone: Compartir y «Añadir a pantalla de inicio». En Android: menú del navegador e «Instalar».</p>`}
+      <div class="row"><button class="btn" id="install" ${installer ? '' : 'hidden'}>Instalar</button><button class="btn" id="share">Compartir la app</button></div>
       <h2>Tus datos</h2><p>Se guardan solo en este dispositivo. Si borras los datos del navegador, se pierden: guarda una copia de vez en cuando.</p>
       <div class="row"><button class="btn" id="export">Guardar una copia</button><button class="btn" id="import">Recuperar una copia</button><input type="file" id="file" accept=".json,application/json" hidden>
       <button class="btn danger" id="wipe">Borrar mi historial</button></div>
@@ -139,6 +150,8 @@ const pages = {
       view.querySelector('#r-err').textContent = err;
       if (!err) download(reminder(days, time), 'text/calendar', 'recordatorio-kettlebell.ics');
     };
+    view.querySelector('#install').onclick = async (e) => { const p = installer; installer = null; e.target.hidden = true; await p?.prompt(); };
+    view.querySelector('#share').onclick = (e) => share(e.target);
     view.querySelector('#export').onclick = exportData;
     const file = view.querySelector('#file');
     view.querySelector('#import').onclick = () => file.click();
@@ -236,6 +249,7 @@ function finish(r, mins, meta) {
   const session = { date: new Date().toISOString(), minutes: Math.min(r.minutes, Math.max(1, mins)), zone: r.zone, weight: settings.weight, effort: null, ...(meta.label && { label: meta.label }) };
   if (meta.plan !== undefined) set('plan', { done: meta.plan + 1 });
   sessions.push(session); const ok = save('um.sessions', sessions);
+  navigator.storage?.persist?.().catch(() => {}); // pide al navegador que no borre el historial por falta de sitio
   finished = () => {
     view.innerHTML = `<h1>Hecho. ${session.minutes} ${session.minutes === 1 ? 'minuto' : 'minutos'} con ${session.weight} kg.</h1>
       ${ok ? '' : '<p class="note">No se ha podido guardar: el navegador no permite almacenar datos.</p>'}

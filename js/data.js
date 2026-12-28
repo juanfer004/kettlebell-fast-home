@@ -100,8 +100,8 @@ export const EXERCISES = [
     zone: 'superior', pattern: 'empujar', level: 1, space: 2, sides: true, floor: true,
     steps: ['Túmbate con las rodillas dobladas.', 'Empuja la kettlebell hacia el techo.', 'Baja hasta que el codo toque el suelo con suavidad.'],
     mistake: 'Doblar la muñeca. Mantenla recta sobre el codo.',
-    a: { ...LYING, h: [[58, 143], [70, 172]], b: [9, 0] },
-    b: { ...LYING, h: [[49, 120], [70, 172]], b: [9, 0] },
+    a: { ...LYING, h: [[58, 143], [95, 173]], b: [9, 0] },
+    b: { ...LYING, h: [[49, 120], [95, 173]], b: [9, 0] },
   },
   {
     id: 'curl', reps: '10 repeticiones', loads: [], name: 'Curl a dos manos', short: 'Curl a dos manos',

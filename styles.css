@@ -141,3 +141,5 @@ dl.nums dd { margin: 0; font: 600 2.3rem/1 var(--num); } dl.nums dt { color: var
 .sh.deep { opacity: .22; }
 .brand { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-weight: 800; font-size: 1.1rem; letter-spacing: -.01em; }
 .brand img { border-radius: 9px; }
+
+.cut, .cut-s, .glow { fill: none; stroke-linecap: round; } .cut { stroke: #6e3a26; stroke-width: .8; opacity: .5; } .cut-s { stroke: #6e3a26; stroke-width: 3; opacity: .15; } .glow { stroke: #ffe3cd; stroke-width: 3; opacity: .3; }

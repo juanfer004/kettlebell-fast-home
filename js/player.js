@@ -49,7 +49,7 @@ export function play(routine, settings, onEnd) {
     $('p-tip').textContent = s.type === 'rest' ? s.ex.steps[0] : s.reps ? s.reps : s.ex.sides ? `${shown} Cambia de lado a la mitad.` : shown;
     const r = s.round || steps.slice(i).find((x) => x.round)?.round || rounds;
     $('p-round').textContent = `Vuelta ${r} de ${rounds}`;
-    stopFig(); stopFig = animate($('p-fig'), s.ex);
+    stopFig(); stopFig = animate($('p-fig'), s.ex); if (paused) stopFig();
     const line = s.type === 'rest' ? `Descansa. Después, ${s.ex.short}` : s.reps ? `${s.ex.short}. ${s.reps}` : s.type === 'work' ? 'Empieza' : s.ex.short;
     $('p-live').textContent = line; say(line);
     if (s.type === 'work') { beep(880, 0.35); buzz(200); } else beep(440, 0.25);
@@ -82,7 +82,7 @@ export function play(routine, settings, onEnd) {
   function setPaused(v) {
     if (v === paused) return;
     paused = v;
-    if (v) { left = Math.max(0, end - performance.now()); window.speechSynthesis?.cancel(); } else { mark = performance.now(); end = mark + left; wake(); }
+    if (v) { left = Math.max(0, end - performance.now()); window.speechSynthesis?.cancel(); stopFig(); } else { mark = performance.now(); end = mark + left; wake(); stopFig = animate($('p-fig'), steps[i].ex); }
     $('p-pause').textContent = v ? 'Seguir' : 'Pausa';
     $('p-live').textContent = v ? 'En pausa' : 'Seguimos';
   }

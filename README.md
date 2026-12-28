@@ -2,6 +2,8 @@
 
 ![Cuatro pantallas de la app: rutina de hoy, entreno, ficha de un ejercicio y lista de ejercicios](docs/muestra.png)
 
+**[Abrir la app](https://juanfer004.github.io/kettlebell-fast-home/)** · [Cómo se hizo](https://juanfer004.github.io/kettlebell-fast-home/proyecto.html)
+
 Rutinas de kettlebell de 5 a 20 minutos para casa, con una sola pesa y poco espacio.
 Web app sin dependencias ni servidor. Los datos se quedan en el dispositivo.
 

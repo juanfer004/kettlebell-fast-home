@@ -1,0 +1,92 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Flujos</title><pre id="o">Probando…</pre>
+<iframe id="f" src="about:blank" style="width:375px;height:740px;border:1px solid"></iframe>
+<script type="module">
+// Recorre la app de verdad dentro de un iframe. Guarda y restaura tus datos.
+const keep = { ...localStorage }, f = document.getElementById('f'), log = [], errs = [];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const ok = (id, c, m) => log.push(`${c ? 'bien ' : 'FALLO'} ${id} ${m}`);
+const $ = (s) => f.contentDocument.querySelector(s), $$ = (s) => [...f.contentDocument.querySelectorAll(s)];
+const text = () => $('#view').innerText;
+let asked = [];
+async function open(hash = '', data = {}) {
+  localStorage.clear(); for (const k in data) localStorage.setItem(k, JSON.stringify(data[k]));
+  await go(hash);
+}
+async function go(hash) {
+  await new Promise((r) => { f.onload = r; f.src = `../index.html?t=${Math.random()}${hash}`; }); await wait(250);
+  const w = f.contentWindow; w.onerror = (m) => errs.push(m); w.addEventListener('unhandledrejection', (e) => errs.push(String(e.reason)));
+  w.confirm = (m) => { asked.push(m); return true; }; w.alert = (m) => asked.push(m);
+}
+const nav = async (h) => { f.contentWindow.location.hash = h; await wait(200); };
+const skipAll = async () => { let n = 0; while (!$('#player').hidden && n++ < 90) $('#p-next').click(); await wait(400); };
+const quiet = { ready: true, sound: false, voice: false, vibration: false };
+const pick = (s) => { $(s).click(); };
+try {
+  await open();
+  ok('F05-H1', $('#go') && $('#tabs').hidden, 'primera visita: bienvenida');
+  pick('[name=weight][value="16"]'); pick('[name=avoid][value=rodillas]'); $('#go').click(); await wait(250);
+  ok('F05-H2', text().includes('16 kg') && !/Sentadilla/.test(text()), 'respeta el peso y lo que se evita');
+
+  await open('#hoy', { 'um.settings': quiet });
+  pick('[name=minutes][value="5"]'); pick('[name=format][value=minuto]');
+  ok('F01-H1', /Empezar 5/.test($('#start').textContent) && $$('.plan .what small').length >= 3, 'formato cada minuto muestra repeticiones');
+  const before = $$('.plan .what a').map((a) => a.textContent); $('[data-swap]').click(); await wait(100); const after = $$('.plan .what a').map((a) => a.textContent);
+  ok('F02-H1', before[0] !== after[0] && before.slice(1).join() === after.slice(1).join(), 'cambiar un solo ejercicio');
+  for (let i = 0; i < 25; i++) $('[data-swap]').click();
+  ok('F02-E1', new Set($$('.plan .what a').map((a) => a.textContent)).size === before.length, 'cambiar muchas veces no repite');
+  $('#start').click(); await wait(200); $('#p-next').click(); $('#p-next').click(); await wait(150);
+  ok('F01-H2', $('#p-time').textContent === '1:00' && /repeticiones|lado|Aguanta|sentido/.test($('#p-tip').textContent), 'minuto completo con repeticiones');
+  await skipAll(); $('[data-e=bien]').click(); await wait(250);
+  ok('F01-H3', JSON.parse(localStorage.getItem('um.sessions')).length === 1 && text().includes('En su punto'), 'guarda una sola sesión');
+  await nav('#hoy'); $('#start').click(); await wait(200); f.contentWindow.history.back(); await wait(400);
+  ok('F01-E1', $('#player').hidden && !!$('#start') && JSON.parse(localStorage.getItem('um.sessions')).length === 1, 'botón atrás sale sin guardar');
+
+  await open('#rutinas', { 'um.settings': quiet });
+  ok('F06-H1', /Mis rutinas/.test(text()), 'pantalla de rutinas'); $('#new').click(); await wait(250);
+  $('#d-save').click(); ok('F06-N1', $('#d-err').textContent !== '', 'sin ejercicios avisa y no guarda');
+  const add = (v) => { $('#d-add').value = v; $('#d-add').dispatchEvent(new Event('change')); };
+  add('remo'); add('curl'); add('swing');
+  $('#d-name').value = '<b>Mañana</b> 💪 "rápida"'; $('#d-name').dispatchEvent(new Event('input'));
+  $('[data-up="1"]').click(); $('[data-rm="2"]').click(); pick('[name=d-rounds][value="2"]');
+  $('#d-save').click(); await wait(300);
+  ok('F06-H2', $('h1').textContent === '<b>Mañana</b> 💪 "rápida"' && !$('h1 b'), 'nombre raro guardado y mostrado como texto');
+  ok('F06-H3', JSON.parse(localStorage.getItem('um.mine'))[0].ex.join() === 'curl,remo', 'ordenar y quitar');
+  $('#edit').click(); await wait(250); pick('[name=d-rounds][value="3"]'); $('#d-save').click(); await wait(300);
+  ok('F06-H4', JSON.parse(localStorage.getItem('um.mine')).length === 1 && /^3 ×/m.test(text()), 'editar no duplica');
+  $('#start').click(); await wait(200); await skipAll(); $('[data-e=""]').click(); await wait(250);
+  ok('F06-H5', text().includes('Mañana'), 'la rutina propia sale en el historial');
+  await nav('#rutinas'); $('#view .log a').click(); await wait(200); $('#del').click(); await wait(250);
+  ok('F06-H6', JSON.parse(localStorage.getItem('um.mine')).length === 0, 'borrar rutina');
+
+  await open('#rutinas/plan', { 'um.settings': quiet });
+  $('#start').click(); await wait(200); await skipAll(); $('[data-e=bien]').click(); await wait(250); await nav('#rutinas/plan');
+  ok('F07-H1', /Semana 1, sesión 2/.test(text()), 'el plan avanza una sesión');
+  await nav('#hoy'); ok('F07-H2', !!$('.planlink'), 'Hoy enlaza con el plan');
+  await open('#rutinas/plan', { 'um.settings': { ...quiet, plan: { done: 11 } } });
+  $('#start').click(); await wait(200); await skipAll(); $('[data-e=bien]').click(); await wait(250); await nav('#rutinas/plan');
+  ok('F07-E1', /completado/.test(text()) && !$('#start'), 'plan terminado');
+
+  await open('#ajustes', { 'um.settings': quiet });
+  $$('[name=r-day]:checked').forEach((c) => c.click()); $('#r-go').click(); ok('F10-N1', $('#r-err').textContent !== '', 'recordatorio sin días avisa');
+  const files = []; f.contentWindow.HTMLAnchorElement.prototype.click = function () { files.push(this.download); };
+  $('[name=r-day]').click(); $('#r-go').click(); ok('F10-H1', files[0] === 'recordatorio-kettlebell.ics' && $('#r-err').textContent === '', 'recordatorio creado');
+  const put = async (t) => { const d = new f.contentWindow.DataTransfer(); d.items.add(new f.contentWindow.File([t], 'c.json')); $('#file').files = d.files; $('#file').dispatchEvent(new Event('change')); await wait(250); };
+  const copia = JSON.stringify({ app: 'kettlebell-fast-home', version: 1, sessions: [{ date: '2026-12-20T10:00:00Z', minutes: 10, weight: 12, zone: 'todo', effort: 'bien', label: '<img src=x onerror=alert(1)>' }, { date: 'mal', minutes: 'x' }], mine: [{ id: 'r1', name: 'Copia', ex: ['curl'], rounds: 2, work: 30, rest: 20 }, { id: '"><i>', ex: ['nada'] }] });
+  await put('no es json'); ok('F08-N1', /no es una copia/.test(asked.at(-1)), 'archivo malo: avisa');
+  await put(copia); await put(copia);
+  ok('F08-H1', JSON.parse(localStorage.getItem('um.sessions')).length === 1 && JSON.parse(localStorage.getItem('um.mine')).length === 1, 'recupera lo válido, sin duplicar');
+  await nav('#progreso'); ok('F08-E1', !$('#view img'), 'una copia no puede meter HTML');
+
+  await open('#rutinas/noexiste', { 'um.settings': quiet, 'um.sessions': [] });
+  ok('F09-E1', /Mis rutinas/.test(text()), 'rutina borrada: vuelve a la lista'); await nav('#ejercicios/nada'); ok('F09-E2', $$('.grid a').length === 16, 'ejercicio inexistente: lista');
+  localStorage.setItem('um.settings', '{roto'); await go('#hoy'); ok('F09-E3', !!$('#go'), 'datos rotos: no se bloquea');
+  await open('', { 'um.settings': quiet });
+  for (const h of ['#hoy', '#rutinas', '#rutinas/plan', '#rutinas/crear', '#ejercicios', '#ejercicios/remo', '#progreso', '#ajustes']) {
+    await nav(h); const d = f.contentDocument;
+    ok('A11Y ' + h, d.documentElement.scrollWidth <= 375 && $$('button').every((b) => b.textContent.trim()) && $$('#view h1').length === 1 && $$('input:not([type=file]),select').every((i) => i.labels.length), 'cabe a 375, un h1 y campos con etiqueta');
+  }
+} catch (e) { log.push('FALLO excepción ' + e.stack); }
+f.src = 'about:blank'; localStorage.clear(); for (const k in keep) localStorage.setItem(k, keep[k]);
+ok('CONSOLA', !errs.length, 'sin errores ' + errs.join(' | '));
+document.getElementById('o').textContent = `${log.filter((l) => l.startsWith('bien')).length} de ${log.length}\n` + log.join('\n');
+</script></html>

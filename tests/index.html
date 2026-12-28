@@ -1,0 +1,43 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Pruebas</title><pre id="o"></pre>
+<script type="module">
+import { buildRoutine, buildCustom, available, alternatives, swap, weekStreak } from '../js/routine.js';
+import { reminder } from '../js/calendar.js';
+let n = 0; const bad = [], ok = (c, m) => { n++; if (!c) bad.push(m); };
+for (const minutes of [5, 10, 15, 20]) for (const level of [1, 2]) for (const space of [1, 2]) for (const lowCeiling of [true, false])
+for (const zone of ['todo', 'piernas', 'superior']) for (const restAdjust of [-5, 0, 5, 10]) for (let seed = 1; seed < 9; seed++) {
+  const o = { minutes, level, space, lowCeiling, zone, restAdjust, seed }, r = buildRoutine(o), t = JSON.stringify(o);
+  const allowed = new Set(available(o));
+  ok(r.steps.reduce((a, s) => a + s.secs, 0) === minutes * 60, 'duración ' + t);
+  ok(r.steps.every((s) => s.secs >= 10 && s.secs <= 120), 'paso raro ' + t + ' ' + r.steps.map((s) => s.secs));
+  ok(r.circuit.length >= 3 && new Set(r.circuit).size === r.circuit.length, 'repetidos ' + t);
+  ok(r.circuit.every((e) => allowed.has(e)), 'no permitido ' + t);
+  ok(Number.isInteger(r.rounds), 'vuelta incompleta ' + t);
+}
+const AV = ['rodillas', 'espalda', 'hombros', 'suelo'];
+for (let m = 0; m < 16; m++) for (const format of ['intervalos', 'minuto']) for (const minutes of [5, 8, 10, 12, 15, 20]) for (const level of [1, 2]) for (const space of [1, 2]) for (const zone of ['todo', 'piernas', 'superior']) {
+  const avoid = AV.filter((_, i) => m & (1 << i)), r = buildRoutine({ minutes, level, space, lowCeiling: true, zone, avoid, format, seed: m + 1 }), t = JSON.stringify({ avoid, format, minutes, level, space, zone });
+  ok(r.steps.reduce((a, s) => a + s.secs, 0) === minutes * 60, 'duración ' + t);
+  ok(r.circuit.length >= 3 && r.circuit.every((e) => !e.loads.some((l) => avoid.includes(l))), 'incluye algo que se evita ' + t);
+  ok(r.steps.every((s) => s.secs >= 10 && s.secs <= 125), 'paso raro ' + t + r.steps.map((s) => s.secs));
+  ok(format !== 'minuto' || r.steps.filter((s) => s.type === 'work').every((s) => s.secs === 60 && s.reps), 'minuto ' + t);
+}
+const c = buildCustom({ ex: ['remo', 'curl'], rounds: 2, work: 30, rest: 20 });
+ok(c.total === 60 + 4 * 30 + 3 * 20 + 30, 'rutina propia ' + c.total);
+for (let seed = 1; seed < 60; seed++) for (const format of ['intervalos', 'minuto']) {
+  const o = { minutes: 10, level: 1, space: 1, avoid: ['espalda'], format, seed }, r = buildRoutine(o), from = r.circuit[0].id, alt = alternatives(r, from, o);
+  if (!alt.length) continue;
+  const w = swap(r, from, alt[0].id);
+  ok(w.circuit[0] === alt[0] && new Set(w.circuit).size === r.circuit.length && !w.steps.some((s) => s.ex.id === from), 'cambio ' + seed);
+  ok(w.steps.reduce((a, s) => a + s.secs, 0) === 600 && w.steps.every((s) => !s.reps || s.reps === s.ex.reps), 'cambio mantiene tiempo ' + seed);
+}
+const at = new Date(2026, 11, 28, 20, 0); // lunes a las 20:00
+ok(reminder([1, 3], '19:00', at).includes('DTSTART:20261230T190000') && reminder([1, 3], '19:00', at).includes('BYDAY=MO,WE'), 'aviso: siguiente miércoles');
+ok(reminder([1], '19:00', at).includes('DTSTART:20270104T190000'), 'aviso: lunes que viene');
+ok(reminder([1], '21:30', at).includes('DTSTART:20261228T213000'), 'aviso: hoy más tarde');
+const now = new Date(2026, 11, 30), s = (...d) => d.map((x) => ({ date: new Date(2026, 11, x, 12).toISOString() }));
+ok(weekStreak([], 3, now) === 0, 'racha vacía');
+ok(weekStreak(s(21, 22, 23), 3, now) === 1, 'semana en curso no rompe');
+ok(weekStreak(s(14, 15, 16, 21, 22, 23, 28, 29, 30), 3, now) === 3, 'tres semanas');
+ok(weekStreak(s(21, 21, 21), 3, now) === 0, 'mismo día cuenta una vez');
+document.getElementById('o').textContent = `${n - bad.length} de ${n} correctas\n` + bad.slice(0, 20).join('\n');
+</script></html>

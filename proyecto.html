@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo se hizo Kettlebell Fast Home</title>
+<meta name="description" content="Una web app de kettlebell para poco tiempo y poco espacio: problema, decisiones, pruebas y límites.">
+<link rel="icon" href="icons/logo.svg">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="styles.css">
+<style>
+main { max-width: 680px; padding-bottom: 64px; } h1 { font-size: clamp(2rem, 7vw, 3rem); } h2 { font-size: 1.4rem; margin-top: 48px; }
+.hero { background: var(--accent); color: var(--ink); border-radius: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 24px 12px 16px; margin: 28px 0; }
+.hero div { height: clamp(110px, 28vw, 190px); }
+dt { font-weight: 650; margin-top: 18px; } dd { margin: 4px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand"><img src="icons/logo.svg" alt="" width="36" height="36">Kettlebell Fast Home</p>
+  <h1>Diez minutos, una kettlebell y un metro libre</h1>
+  <p>Kettlebell Fast Home es una web app gratuita que prepara rutinas de kettlebell según el tiempo, el espacio y la pesa que tienes en casa.</p>
+  <div class="hero" aria-hidden="true"><div data-ex="swing"></div><div data-ex="sentadilla"></div><div data-ex="remo"></div></div>
+  <p><a class="btn main link" href="./">Abrir la app</a></p>
+
+  <h2>El problema</h2>
+  <p>Quien entrena en casa suele tener poco sitio y poco rato. La idea era que la rutina se adaptara a eso, y no al revés.</p>
+  <p>Tras la primera versión se revisaron 160 reseñas públicas de tres apps de ejercicio en una tienda, y de ahí salieron las mejoras. Se repetían las quejas por el precio y las peticiones de crear rutinas propias. Alguna hablaba de letra pequeña o de lesiones ignoradas. Son pistas, no un estudio de mercado.</p>
+
+  <h2>Decisiones</h2>
+  <dl>
+    <dt>Preguntar por el espacio</dt><dd>La rutina cambia si tienes uno o dos metros, o el techo bajo. También puedes quitar lo que prefieras evitar.</dd>
+    <dt>Leer la pantalla desde el suelo</dt><dd>El color llena la pantalla al trabajar y se apaga al descansar. Los números ocupan casi todo el ancho.</dd>
+    <dt>El color de tu pesa</dt><dd>En competición, cada peso de kettlebell tiene un color. La app adopta el de la tuya.</dd>
+    <dt>Figuras hechas con código</dt><dd>Cada ejercicio son dos posturas. El programa calcula codos y rodillas y dibuja el movimiento, sin vídeos que descargar.</dd>
+    <dt>Sin cuenta ni servidor</dt><dd>Los datos se quedan en el dispositivo, y la app funciona sin conexión tras la primera visita.</dd>
+  </dl>
+
+  <h2>Cómo está comprobada</h2>
+  <p>Dos páginas de pruebas se pueden repetir en cualquier navegador: una revisa miles de <a href="tests/">rutinas generadas</a> y otra <a href="tests/flujos.html">recorre la app</a> como lo haría una persona. Una de ellas descubrió un calentamiento de tres minutos con el mismo movimiento, ya corregido.</p>
+
+  <h2>Límites</h2>
+  <p>Ningún profesional ha validado todavía los ejercicios ni el plan. La app da información general y no sustituye a un entrenador ni a un médico.</p>
+  <p>Está escrita en HTML, CSS y JavaScript sin dependencias, con ayuda de IA (Claude Code).</p>
+</main>
+<script type="module">
+import { animate } from './js/figure.js';
+import { byId } from './js/data.js';
+document.querySelectorAll('[data-ex]').forEach((el) => animate(el, byId(el.dataset.ex)));
+</script>
+</body>
+</html>

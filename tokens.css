@@ -1,0 +1,19 @@
+:root {
+  color-scheme: light dark;
+  --chalk: #f1f3f4; --card: #fff; --line: #c9ced3; --border-input: #7a828a;
+  --text: #17191c; --muted: #565d65; --danger: #a3211b; --focus: #1f5fd0;
+  --solid: #17191c; --on-solid: #fff;
+  --ink: #17191c; /* siempre oscuro: es el texto sobre el color de la pesa */
+  --accent: #7db9f2; /* lo cambia app.js según el peso elegido */
+  --fig-line: var(--text);
+  --fig-edge: rgb(35 22 28 / .6);
+  --fig-skin: #cb8f6b; --fig-hair: #3b2923; --fig-tee: #efece5; --fig-shorts: #3c4c60; --fig-shoe: #bf4a3f;
+  --num: Bahnschrift, "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chalk: #17191c; --card: #23272c; --line: #3d434a; --border-input: #8a929a;
+    --text: #f1f3f4; --muted: #aab1b8; --danger: #ff9d95; --focus: #8ab8ff;
+    --solid: #f1f3f4; --on-solid: #17191c;
+  }
+}
